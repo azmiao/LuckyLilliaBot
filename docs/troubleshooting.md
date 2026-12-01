@@ -22,6 +22,12 @@
 | 改插件重启整个 Bot | tsx 是否排除了插件目录 |
 | 本机运行、市场安装失败 | files、依赖、安装脚本、静态资源是否齐全 |
 
+### 启动时 CPU 占用较高
+
+正常入口 `llbot.js` 会启用 Node.js 模块编译缓存，并让管理器和实例进程共用缓存目录。首次加载仍需编译，可能不会更快；同一 Node.js 版本下，后续正常退出再启动可复用缓存。缓存不保存登录状态，也不跳过插件初始化或文件完整性校验。
+
+默认缓存位于系统临时目录，可用 `NODE_COMPILE_CACHE` 指定位置；无法写入时仍正常启动。需要排查兼容问题时，可设置 `NODE_DISABLE_COMPILE_CACHE=1` 禁用。若登录前持续数分钟满载，仍应根据实际高占用进程采样，区分 JavaScript 编译、插件初始化和原生协议模块，不能只凭启动峰值认定原因。
+
 ## 示例与参考
 
 - [SDK 导出](../packages/plugin-sdk/src/index.ts)、[消息类型](../packages/plugin-sdk/src/universal.ts)、[指令](../packages/plugin-sdk/src/commands.ts)、[WebUI](../packages/plugin-sdk/src/webui.ts)、[测试类型](../packages/plugin-sdk/src/testing.ts)

@@ -91,12 +91,13 @@ export default class Log implements Exporter {
 
     const fiber = message.fiber?.deref()
     const plugin = fiber && this.ctx.get('plugins')?.logSource(fiber)
+    const formatted = Logger.format(this, message)
     const logRecord: LogRecord = {
       timestamp: message.ts,
       type: message.type,
       source: message.name,
       plugin,
-      content: Logger.format(this, message),
+      content: formatted,
       dateTimeStr,
     }
 
@@ -114,7 +115,7 @@ export default class Log implements Exporter {
     }
 
     try {
-      const content = this.render(message, plugin?.title) + '\n'
+      const content = this.render(message, formatted, plugin?.title) + '\n'
       appendFile(this.currentFile, content, noop)
       this.currentEntries++
       this.currentSize += Buffer.byteLength(content)
@@ -122,7 +123,7 @@ export default class Log implements Exporter {
   }
 
   // forked from https://github.com/cordiverse/cordis/blob/dd8bf6e838c8fc8fd661c09a6507d54e9fc46161/packages/logger-console/src/shared.ts#L69
-  render(message: Message, pluginTitle?: string) {
+  render(message: Message, content: string, pluginTitle?: string) {
     const name = pluginTitle ? `[${pluginTitle}] ${message.name}` : message.name
     const prefix = `[${message.type[0].toUpperCase()}]`
     const space = ' '.repeat(this.label?.margin ?? 1)
@@ -140,7 +141,7 @@ export default class Log implements Exporter {
     } else {
       output += prefix + space + label.padEnd(padLength) + space
     }
-    output += Logger.format(this, message).replace(/\n/g, '\n' + ' '.repeat(indent))
+    output += content.replace(/\n/g, '\n' + ' '.repeat(indent))
     return output
   }
 

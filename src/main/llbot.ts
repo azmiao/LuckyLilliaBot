@@ -9,10 +9,15 @@
  * manager, installed into a data volume by an older version, also runs its instance directly.
  */
 import { existsSync } from 'node:fs'
+import { enableCompileCache } from 'node:module'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chooseCore, setRuntimeAside, type CoreChoice } from './runtime'
 import { supervise } from './supervisor'
+
+// Enable before the manager/core imports; descendants inherit it from their launch environment.
+const compileCache = enableCompileCache()
+if (!process.env.NODE_COMPILE_CACHE && compileCache.directory) process.env.NODE_COMPILE_CACHE = compileCache.directory
 
 const args = process.argv.slice(2)
 const choose = () => chooseCore({ installDir: import.meta.dirname })
